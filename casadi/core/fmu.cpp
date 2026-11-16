@@ -1337,6 +1337,19 @@ int FmuInternal::discrete_states_iter(void* instance) const {
   return 1;
 }
 
+std::vector<double> FmuInternal::get_nominals_x(size_t nx) const {
+  std::vector<double> nominal(nx, nan);
+  // New instance, with the values set in DaeBuilder
+  void* c = instantiate();
+  // Initialize: the nominals may depend on parameters. They can be read in Event Mode, after
+  // Initialization Mode.
+  int flag = set_values(c) || enter_initialization_mode(c) || exit_initialization_mode(c);
+  if (!flag && nx > 0) flag = get_nominals_of_continuous_states(c, get_ptr(nominal), nx);
+  free_instance(c);
+  casadi_assert(!flag, "Cannot get the nominals of the continuous states");
+  return nominal;
+}
+
 int FmuInternal::init_mem(FmuMemory* m) const {
   // Ensure not already instantiated
   casadi_assert(m->instance == nullptr, "Already instantiated");

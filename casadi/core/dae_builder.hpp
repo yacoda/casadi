@@ -4575,6 +4575,31 @@ class CASADI_EXPORT DaeBuilder
   /// Evaluate the values for a set of variables at the initial time, one entry per name
   std::vector<GenericType> get(const std::vector<std::string>& name) const;
 
+  /** \brief Nominal values after initialization, single variable
+
+      Like `nominal`, but for an imported FMU the nominal values of the continuous states
+      are those that the FMU reports after initialization
+      (`fmi3GetNominalsOfContinuousStates`, `fmi2GetNominalsOfContinuousStates`): a new
+      instance (in DAE mode for an fmi-ls-dae FMU) gets the values passed with `set`, and
+      leaves Initialization Mode. These nominals can depend on parameters, while the
+      `nominal` attribute of a model description is a literal. For other variables, and for
+      a symbolic model, the `nominal` attribute.
+
+      \lang{python}
+      \doctest
+      >>> dae = DaeBuilder("m")
+      >>> x = dae.add("x", dict(nominal=10))
+      >>> dae.get_nominal("x"), dae.get_nominal(["x"])
+      (10.0, [10.0])
+      \enddoctest
+      \endlang
+
+      \sa nominal, get, set */
+  double get_nominal(const std::string& name) const;
+
+  /// Nominal values after initialization, several (scalar) variables
+  std::vector<double> get_nominal(const std::vector<std::string>& name) const;
+
   /** \brief Check if a particular variable exists
 
       \lang{python}

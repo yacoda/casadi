@@ -152,6 +152,10 @@ class CASADI_EXPORT Fmu2 : public FmuInternal {
 
   int get_derivatives(void* instance, double* derivatives, size_t nx) const override;
 
+  // Get the nominal values of the continuous states
+  int get_nominals_of_continuous_states(void* instance, double* nominals,
+    size_t nx) const override;
+
   // Set current time
   int set_time(void* instance, double t) const override;
 

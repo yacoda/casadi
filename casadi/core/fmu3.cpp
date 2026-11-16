@@ -319,6 +319,20 @@ int Fmu3::get_derivatives(void* instance, double* derivatives, size_t nx) const 
   return 0;
 }
 
+int Fmu3::get_nominals_of_continuous_states(void* instance, double* nominals,
+    size_t nx) const {
+  auto *c = static_cast<fmi3Instance>(instance);
+  // Loaded on demand: only used after initialization
+  auto get_nominals = const_cast<Fmu3*>(this)->load_function<
+    fmi3GetNominalsOfContinuousStatesTYPE>("fmi3GetNominalsOfContinuousStates");
+  fmi3Status status = get_nominals(c, nominals, nx);
+  if (status != fmi3OK) {
+    casadi_warning("fmi3GetNominalsOfContinuousStates failed");
+    return 1;
+  }
+  return 0;
+}
+
 int Fmu3::set_time(void* instance, double t) const {
   fmi3Status status = set_time_(instance, t);
   return status != fmi3OK;

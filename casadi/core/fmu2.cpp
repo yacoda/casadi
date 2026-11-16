@@ -327,6 +327,20 @@ int Fmu2::get_derivatives(void* instance, double* derivatives, size_t nx) const 
   return 0;
 }
 
+int Fmu2::get_nominals_of_continuous_states(void* instance, double* nominals,
+    size_t nx) const {
+  auto *c = static_cast<fmi2Component>(instance);
+  // Loaded on demand: only used after initialization
+  auto get_nominals = const_cast<Fmu2*>(this)->load_function<
+    fmi2GetNominalsOfContinuousStatesTYPE>("fmi2GetNominalsOfContinuousStates");
+  fmi2Status status = get_nominals(c, nominals, nx);
+  if (status != fmi2OK) {
+    casadi_warning("fmi2GetNominalsOfContinuousStates failed");
+    return 1;
+  }
+  return 0;
+}
+
 int Fmu2::update_discrete_states(void* instance, EventMemory* eventmem) const {
   auto *c = static_cast<fmi2Component>(instance);
   // Return arguments in FMI types

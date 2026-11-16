@@ -356,6 +356,9 @@ class CASADI_EXPORT DaeBuilderInternal : public SharedObjectInternal {
   /// Values of variables of an imported FMU, read in Initialization Mode
   std::vector<GenericType> fmu_get(const std::vector<std::string>& name) const;
 
+  /// Nominal values after initialization, from an imported FMU for the continuous states
+  std::vector<double> get_nominal(const std::vector<std::string>& name) const;
+
   /// Construct a function for evaluating dependent parameters
   Function dependent_fun(const std::string& fname,
       const std::vector<std::string>& s_in,

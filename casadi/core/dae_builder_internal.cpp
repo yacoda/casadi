@@ -3125,6 +3125,39 @@ std::vector<GenericType> DaeBuilderInternal::fmu_get(const std::vector<std::stri
   return ret;
 }
 
+std::vector<double> DaeBuilderInternal::get_nominal(const std::vector<std::string>& name) const {
+  // The nominal attributes
+  std::vector<double> ret = attribute(Attribute::NOMINAL, name);
+  if (symbolic_) return ret;
+  // Offsets in the continuous-state vector of the FMU, ordered as ContinuousStateDerivative
+  std::vector<casadi_int> x_offset(n_variables(), -1);
+  size_t nx = 0;
+  for (size_t d : der_) {
+    const Variable& x = variable(variable(d).parent);
+    x_offset.at(x.index) = nx;
+    nx += x.numel;
+  }
+  // Requested continuous states
+  bool any_x = false;
+  for (const std::string& n : name) {
+    const Variable& v = variable(n);
+    if (x_offset.at(v.index) >= 0) {
+      casadi_assert(v.numel == 1, "Vector-valued state " + v.name + " not supported");
+      any_x = true;
+    }
+  }
+  if (!any_x) return ret;
+  // Nominals reported by a new FMU instance after initialization
+  Fmu fmu(name_ + "_nominal", fmi_major_ >= 3 ? FmuApi::FMI3 : FmuApi::FMI2, this,
+    {}, {}, {}, {});
+  std::vector<double> nominal_x = fmu->get_nominals_x(nx);
+  for (size_t k = 0; k < name.size(); ++k) {
+    casadi_int off = x_offset.at(variable(name[k]).index);
+    if (off >= 0) ret.at(k) = nominal_x.at(off);
+  }
+  return ret;
+}
+
 Function DaeBuilderInternal::gather_eq() const {
   // Output expressions
   std::vector<MX> f_out;
