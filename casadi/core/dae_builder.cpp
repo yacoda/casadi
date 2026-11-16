@@ -601,6 +601,15 @@ std::vector<std::string> DaeBuilder::delayed() const {
   return r;
 }
 
+bool DaeBuilder::has_attribute(const std::string& a, const std::string& name) const {
+  try {
+    return (*this)->has_attribute(to_enum<Attribute>(a), name);
+  } catch (std::exception& e) {
+    THROW_ERROR("has_attribute", e.what());
+    return false;  // never reached
+  }
+}
+
 bool DaeBuilder::fixed(const std::string& name) const {
   try {
     return (*this)->variable(name).fixed;
