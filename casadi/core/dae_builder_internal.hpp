@@ -522,6 +522,8 @@ protected:
   double fmutol_;
   bool ignore_time_;
   bool enable_ls_dae_, enable_ls_serialization_;
+  // ONNX import (Base Modelica): read var - expr as binding equation var := expr
+  bool explicit_equations_;
 
   // FMI attributes
   std::string fmi_version_;
@@ -552,7 +554,8 @@ protected:
   // fmi-ls-dae: value reference of the parameter enabling DAE mode, -1 if none
   casadi_int enable_dae_vr_;
 
-  // Initial equation residuals (OpenModelica fmi-ls-dae annotation), FMU output "ialg"
+  // Initial equation residuals (OpenModelica fmi-ls-dae annotation, or the ONNX import with
+  // explicit_equations false), output "ialg"
   std::vector<size_t> ialg_;
 
   /// Name of instance

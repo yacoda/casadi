@@ -183,6 +183,12 @@ class CASADI_EXPORT DaeBuilder
         - `"enable_ls_dae"` (bool, true): honour the DAE layered standard of an FMU
         - `"enable_ls_serialization"` (bool, true): honour the serialization layered
           standard of an FMU
+        - `"explicit_equations"` (bool, true): for a `.bmo` model, read an equation
+          `v = expr` as the binding equation of `v` and an initial equation `v = expr` as
+          the initial equation of `v` (`init_lhs`, `init_rhs`). With false, the equations stay
+          as they are in the model: residuals `outputs("alg")` and initial equation residuals
+          `outputs("ialg")`; the states are in `x`, and their derivatives and the other
+          unknowns in `z`
 
       \lang{python}
       \doctest
@@ -628,7 +634,8 @@ class CASADI_EXPORT DaeBuilder
       equations), `"ddef"` and `"wdef"` (binding expressions of `d` and `w`), `"y"`
       (expressions of the outputs). For an imported FMU, these are the variables that hold
       them, and `"ialg"` gives the residuals of the initial equations (fmi-ls-dae FMU with the
-      OpenModelica initial residuals annotation), the output `"ialg"` of `create`.
+      OpenModelica initial residuals annotation, or a `.bmo` model imported with the option
+      `explicit_equations` false), the output `"ialg"` of `create`.
 
       \param cat One of the output categories above; an input category is an error
       \return List of expressions, empty when the category is empty

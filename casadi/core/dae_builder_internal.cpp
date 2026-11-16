@@ -699,6 +699,7 @@ DaeBuilderInternal::DaeBuilderInternal(const std::string& name, const std::strin
   ignore_time_ = false;
   enable_ls_dae_ = true;
   enable_ls_serialization_ = true;
+  explicit_equations_ = true;
   // Read options
   for (auto&& op : opts) {
     if (op.first=="debug") {
@@ -715,6 +716,8 @@ DaeBuilderInternal::DaeBuilderInternal(const std::string& name, const std::strin
       enable_ls_dae_ = op.second;
     } else if (op.first=="enable_ls_serialization") {
       enable_ls_serialization_ = op.second;
+    } else if (op.first=="explicit_equations") {
+      explicit_equations_ = op.second;
     } else {
       casadi_error("No such option: " + op.first);
     }
@@ -929,7 +932,19 @@ void DaeBuilderInternal::load_fmi_description(const std::string& filename) {
       casadi_assert(out_name.substr(0, 11) != "delay_expr[",
         "The delay operator is not supported by DaeBuilder");
 
-      if (is_dyn_eq || is_init_eq) {
+      if ((is_dyn_eq || is_init_eq) && !explicit_equations_) {
+        // Keep the residual as it is: an implicit equation, or an initial equation residual
+        if (expr.is_empty()) continue;
+        Variable& res = add(unique_name(is_init_eq ? "__ialg__" : "__alg__"), Causality::LOCAL,
+          Variability::CONTINUOUS, vec(expr),
+          {{"dimension", std::vector<casadi_int>{expr.numel()}}});
+        categorize(res.index, Category::CALCULATED);
+        if (is_init_eq) {
+          ialg_.push_back(res.index);
+        } else {
+          indices(Category::ALG).push_back(res.index);
+        }
+      } else if (is_dyn_eq || is_init_eq) {
         // Equation residual: (lhs - rhs) = 0. Read it as var = rhs if that is what it is, keeping
         // in mind that expression simplification has been at work: x - 0 is x, x - (-y) is x + y,
         // and a product or a call with two arguments is no difference at all.
@@ -1011,6 +1026,16 @@ void DaeBuilderInternal::load_fmi_description(const std::string& filename) {
             // TODO(jgillis): Handle symbolic max expressions
           }
         }
+      }
+    }
+
+    // Residual form: what no equation defines is an algebraic variable (z), the derivatives
+    // of the states included, as in the DAE layered standard. A dependent variable (w) is one
+    // that the FMU binary would calculate, and there is none.
+    if (!explicit_equations_) {
+      for (size_t i = 0; i < n_variables(); ++i) {
+        Variable& v = variable(i);
+        if (v.category == Category::W && !v.has_beq()) categorize(v.index, Category::Z);
       }
     }
 
@@ -2311,8 +2336,10 @@ std::vector<MX> DaeBuilderInternal::outputs(Category ind) const {
       for (size_t v : indices(cat)) {
         const Variable& x = variable(v);
         if (x.der >= 0) {
-          // Derivative variable
-          ret.push_back(variable(variable(x.der).bind).v);
+          // Derivative variable: its binding equation, or the variable itself, an algebraic
+          // variable of a residual form (explicit_equations false)
+          const Variable& xdot = variable(x.der);
+          ret.push_back(xdot.has_beq() ? variable(xdot.bind).v : xdot.v);
         } else if (x.variability == Variability::DISCRETE) {
           // Discrete variable - derivative is zero
           ret.push_back(MX::zeros(x.v.sparsity()));

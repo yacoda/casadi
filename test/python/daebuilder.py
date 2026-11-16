@@ -1277,6 +1277,29 @@ class Daebuildertests(casadiTestCase):
     self.checkarray(ca.vertcat(*f(3, 4, 5, 6, 7)), ca.DM([0, 0, 0, 2]))
 
   @requires_modelicaparser('lacemodelica')
+  def test_basemodelica_residuals(self):
+    """explicit_equations false: the equations of the model as residuals, unknowns in z."""
+    import numpy
+    dae = ca.DaeBuilder('forms', '../data/ResidualForms.bmo', dict(explicit_equations=False))
+    self.assertEqual(dae.x(), ['h', 'i'])
+    self.assertEqual(sorted(dae.z()), sorted(list('abcdefg') + ['der(h)', 'der(i)']))
+    self.assertEqual(dae.w(), [])
+    self.assertEqual(dae.init_lhs(), [])
+    names = list('abcdefghi') + ['der(h)', 'der(i)']
+    val = dict(zip(names, [2, 4, 7, 5, 1, 3, -2, 6, 8, 9, 10]))
+    f = ca.Function('f', [dae.var(n) for n in names],
+      [ca.vertcat(*dae.alg()), ca.vertcat(*dae.outputs('ialg'))])
+    alg, ialg = f(*[val[n] for n in names])
+    # a*b = 6, c*d = 0, sin(e) = 0, f = -g, g = 0, der(h) = h, der(i) = i
+    ref = [2*4 - 6, 7*5, numpy.sin(1), 3 + -2, -2, 9 - 6, 10 - 8]
+    self.checkarray(ca.fabs(alg), ca.fabs(ca.DM(ref)))
+    # h = -i, i = 3
+    self.checkarray(ca.fabs(ialg), ca.fabs(ca.DM([6 + 8, 8 - 3])))
+    # A DAE function of the residual form
+    g = dae.create('g', ['x', 'z'], ['alg'])
+    self.assertEqual(g.size1_out(0), 7)
+
+  @requires_modelicaparser('lacemodelica')
   def test_basemodelica(self):
     """Test loading .bmo files via the LaceModelica plugin."""
     # Load from BMO file
