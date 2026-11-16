@@ -257,6 +257,69 @@ class Daebuildertests(casadiTestCase):
     if os.path.exists(fmu_file):
         os.remove(fmu_file)
 
+  @memory_heavy() # FMU has a memleak
+  def test_fmu_local_outputs(self):
+    # A local variable, which the FMU gives no dependencies for, as an output: it depends on
+    # all knowns, unless its dependencies are set
+    feats = ca.CasadiMeta.feature_list()
+    if "ghc-filesystem" not in feats or "libzip" not in feats:
+        print("Skipping test_fmu_local_outputs: ghc-filesystem/libzip not available")
+        return
+    fmi_headers = os.path.abspath("../../external_packages/FMI-Standard-3.0/headers")
+    src = "../data/fmi_ls_dae/"
+    files = {}
+    for local, arc in [("lsdae_test.c", "sources/lsdae_test.c"),
+                       ("modelDescription.xml", "modelDescription.xml"),
+                       ("fmi-ls-manifest.xml",
+                        "extra/org.fmi-standard.fmi-ls-dae/fmi-ls-manifest.xml")]:
+        with open(src + local) as f_in, open(local, "w") as f_out: f_out.write(f_in.read())
+        files[local] = arc
+    try:
+        files = ca.DaeBuilder("lsdae_test").compile_fmu(files, {"include_dirs": [fmi_headers]})
+    except Exception as e:
+        for local in files.keys():
+            if os.path.exists(local): os.remove(local)
+        print("Skipping test_fmu_local_outputs: C compilation unavailable:", e)
+        return
+    fmu_file = ca.DaeBuilder("lsdae_test").pack_fmu(files, {"path": "lsdae_local_outputs.fmu"})
+
+    # From the ModelStructure of the manifest; a known has none
+    dae = ca.DaeBuilder("lsdae_test", fmu_file)
+    self.assertEqual(dae.dependencies("_D_DAEres0"), ["x", "z"])
+    self.assertEqual(dae.dependencies("x"), [])
+
+    # ODE mode: z is a local variable, solved for inside the FMU from z^3 + z = x
+    dae = ca.DaeBuilder("lsdae_test", fmu_file, {"enable_ls_dae": False})
+    self.assertEqual(dae.dependencies("z"), ["time", "x", "p"])
+    opts = {"scheme_in": ["x", "p"], "scheme_out": ["y"],
+            "scheme": {"x": ["x"], "p": ["p"], "y": ["z"]},
+            "uses_directional_derivatives": False, "uses_adjoint_derivatives": False}
+    f = dae.create("f", ["x", "p"], ["y"], opts)
+    x, p = 1.1, 2.5
+    z = float(f(x, p))
+    self.checkarray(z**3 + z, x, digits=10)
+    J = f.factory("J", ["x", "p"], ["jac:y:x", "jac:y:p"])
+    dzdx, dzdp = J(x, p)
+    self.checkarray(dzdx, 1 / (3 * z**2 + 1), digits=5)
+    self.assertEqual(dzdp.nnz(), 1)
+    self.checkarray(dzdp, 0, digits=8)
+    # Dependencies that are known
+    dae.set_dependencies("z", ["x"])
+    self.assertEqual(dae.dependencies("z"), ["x"])
+    f = dae.create("f", ["x", "p"], ["y"], opts)
+    J = f.factory("J", ["x", "p"], ["jac:y:x", "jac:y:p"])
+    dzdx, dzdp = J(x, p)
+    self.checkarray(dzdx, 1 / (3 * z**2 + 1), digits=5)
+    self.assertEqual(dzdp.nnz(), 0)
+
+    # Cleanup
+    f = None
+    J = None
+    dae = None
+    gc.collect()
+    if os.path.exists(fmu_file):
+        os.remove(fmu_file)
+
   def test_fmi3_aliases(self):
     # FMI 3.0 <Alias> elements, without a platform-specific FMU binary
     import tempfile

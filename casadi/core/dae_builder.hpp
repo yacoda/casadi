@@ -3457,6 +3457,27 @@ class CASADI_EXPORT DaeBuilder
   std::vector<std::string> aliases(const std::string& name) const;
 
   ///@{
+  /** \brief Get/set the dependencies of a variable
+
+      The knowns (time, states, inputs, parameters and, with fmi-ls-dae, algebraic variables)
+      that a variable of an imported FMU depends on, as in the `dependencies` attribute of its
+      `ModelStructure` element. They give the Jacobian and Hessian sparsity of the functions
+      that `create` makes with the variable as an output.
+
+      An unknown that the FMU gives no dependencies for, such as a local variable, depends on
+      all knowns, as with a missing `dependencies` attribute: it can be an output of `create`
+      (option `scheme`), with a dense Jacobian. Set its dependencies if they are known.
+      Note that FMI only defines directional derivatives of the unknowns in `ModelStructure`:
+      use finite differences for other variables (option `uses_directional_derivatives`).
+
+      A known has no dependencies.
+
+      \sa create */
+  std::vector<std::string> dependencies(const std::string& name) const;
+  void set_dependencies(const std::string& name, const std::vector<std::string>& val);
+  ///@}
+
+  ///@{
   /** \brief Get/set the type
 
       The variable type in FMI 3 naming (`"Float64"`, `"Float32"`, `"Int32"`, `"Boolean"`,

@@ -571,6 +571,34 @@ std::vector<std::string> DaeBuilder::aliases(const std::string& name) const {
   return (*this)->variable(name).aliases;
 }
 
+std::vector<std::string> DaeBuilder::dependencies(const std::string& name) const {
+  try {
+    bool all_dependent;
+    const std::vector<casadi_int>& dep
+      = (*this)->dependencies((*this)->variable(name), &all_dependent);
+    std::vector<std::string> ret;
+    ret.reserve(dep.size());
+    for (casadi_int d : dep) ret.push_back((*this)->variable(d).name);
+    return ret;
+  } catch (std::exception& e) {
+    THROW_ERROR("dependencies", e.what());
+    return {};  // never reached
+  }
+}
+
+void DaeBuilder::set_dependencies(const std::string& name, const std::vector<std::string>& val) {
+  try {
+    Variable& v = (*this)->variable(name);
+    std::vector<size_t> ind = (*this)->find(val);
+    v.dependencies.assign(ind.begin(), ind.end());
+    std::sort(v.dependencies.begin(), v.dependencies.end());
+    v.dependenciesKind.clear();
+    v.has_dependencies = true;
+  } catch (std::exception& e) {
+    THROW_ERROR("set_dependencies", e.what());
+  }
+}
+
 std::string DaeBuilder::description(const std::string& name) const {
   return (*this)->variable(name).description;
 }
