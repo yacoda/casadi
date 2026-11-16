@@ -169,6 +169,10 @@ class Daebuildertests(casadiTestCase):
     dae.set("p", 3)
     self.assertEqual(dae.get(["q"]), [6])
     self.assertEqual(dae.get_nominal("x"), 3)
+    # A Boolean parameter, b in q = (b ? 2 : 1)*p
+    self.assertEqual(dae.get("b"), True)
+    dae.set("b", False)
+    self.assertEqual(dae.get(["q", "b"]), [3, False])
 
     # Without the manifest: an ordinary ODE FMU, z solved internally
     dae = ca.DaeBuilder("lsdae_test", fmu_file, {"enable_ls_dae": False})

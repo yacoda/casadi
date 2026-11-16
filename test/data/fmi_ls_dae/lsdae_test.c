@@ -5,11 +5,11 @@
    are inputs and the residuals are returned:
      _D_DAEres0 = z^3 + z - x,  _D_DAEres1 = 2*(der(x) + p*x - z)
    Initial equation x = p/2, as residual (OpenModelica annotation): _D_INITres0 = x - p/2
-   Calculated parameter q = 2*p, and a parameter-dependent nominal x(nominal = p) */
+   Calculated parameter q = (b ? 2 : 1)*p, with a Boolean parameter b, and a parameter-dependent nominal x(nominal = p) */
 #include <stdlib.h>
 #include "fmi3Functions.h"
 
-enum {VR_TIME, VR_X, VR_DX, VR_Z, VR_P, VR_DAEMODE, VR_RES0, VR_RES1, VR_INITRES0, VR_Q, N_VR};
+enum {VR_TIME, VR_X, VR_DX, VR_Z, VR_P, VR_DAEMODE, VR_RES0, VR_RES1, VR_INITRES0, VR_Q, VR_B, N_VR};
 enum {MODE_INSTANTIATED, MODE_CONFIGURATION, MODE_INITIALIZATION, MODE_CONTINUOUS};
 
 typedef struct {
@@ -28,7 +28,7 @@ static void update(Model* m) {
   m->v[VR_RES0] = z*z*z + z - x;
   m->v[VR_RES1] = 2*(m->v[VR_DX] + p*x - z);
   m->v[VR_INITRES0] = x - p/2;
-  m->v[VR_Q] = 2*p;
+  m->v[VR_Q] = (m->v[VR_B] ? 2 : 1)*p;
 }
 
 fmi3Instance fmi3InstantiateModelExchange(fmi3String instanceName,
@@ -38,6 +38,7 @@ fmi3Instance fmi3InstantiateModelExchange(fmi3String instanceName,
   Model* m = (Model*)calloc(1, sizeof(Model));
   m->v[VR_X] = 1;
   m->v[VR_P] = 2;
+  m->v[VR_B] = 1;
   m->mode = MODE_INSTANTIATED;
   return m;
 }
@@ -130,6 +131,10 @@ fmi3Status fmi3GetFloat64(fmi3Instance instance, const fmi3ValueReference vr[], 
 fmi3Status fmi3SetBoolean(fmi3Instance instance, const fmi3ValueReference vr[], size_t nvr,
     const fmi3Boolean values[], size_t nValues) {
   Model* m = (Model*)instance;
+  if (nvr == 1 && vr[0] == VR_B && m->mode != MODE_CONFIGURATION) {
+    m->v[VR_B] = values[0];
+    return fmi3OK;
+  }
   if (nvr != 1 || vr[0] != VR_DAEMODE || m->mode != MODE_CONFIGURATION) return fmi3Error;
   m->dae_mode = values[0];
   return fmi3OK;
@@ -138,6 +143,10 @@ fmi3Status fmi3SetBoolean(fmi3Instance instance, const fmi3ValueReference vr[], 
 fmi3Status fmi3GetBoolean(fmi3Instance instance, const fmi3ValueReference vr[], size_t nvr,
     fmi3Boolean values[], size_t nValues) {
   Model* m = (Model*)instance;
+  if (nvr == 1 && vr[0] == VR_B) {
+    values[0] = m->v[VR_B] != 0;
+    return fmi3OK;
+  }
   if (nvr != 1 || vr[0] != VR_DAEMODE) return fmi3Error;
   values[0] = m->dae_mode;
   return fmi3OK;

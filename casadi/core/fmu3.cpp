@@ -400,14 +400,15 @@ int Fmu3::set_values(void* instance) const {
       return 1;
     }
   }
-  // Pass boolean values before initialization
-  if (!vr_boolean_.empty()) {
-    casadi_error("Broken");
-    // nullptr -> get_ptr(init_boolean_)
-    fmi3Status status = set_boolean_(c, get_ptr(vr_boolean_), vr_boolean_.size(),
-      nullptr, init_boolean_.size());
+  // Pass boolean values before initialization, one by one: fmi3Boolean is bool, and
+  // std::vector<bool> has no contiguous storage
+  casadi_assert(vr_boolean_.size() == init_boolean_.size(),
+    "Vector valued variables not supported");
+  for (size_t k = 0; k < vr_boolean_.size(); ++k) {
+    fmi3Boolean value = init_boolean_[k];
+    fmi3Status status = set_boolean_(c, &vr_boolean_[k], 1, &value, 1);
     if (status != fmi3OK) {
-      casadi_warning("fmi3SetBoolean failed");
+      casadi_warning("fmi3SetBoolean failed for value reference " + str(vr_boolean_[k]));
       return 1;
     }
   }
