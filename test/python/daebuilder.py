@@ -1338,6 +1338,18 @@ class Daebuildertests(casadiTestCase):
     self.assertTrue(math.isnan(dae.start('r')[0]))
     self.assertTrue(math.isnan(dae.start('z')[0]))
 
+  def test_fixed(self):
+    dae = ca.DaeBuilder('m')
+    dae.add('x')
+    self.assertFalse(dae.fixed('x'))
+    dae.set_fixed('x', True)
+    self.assertTrue(dae.fixed('x'))
+
+  @requires_modelicaparser('lacemodelica')
+  def test_basemodelica_fixed(self):
+    dae = ca.DaeBuilder('m', '../data/Fixed.bmo')
+    self.assertEqual([dae.fixed(n) for n in ['u', 'x', 'y', 'z']], [True, True, False, False])
+
   @requires_modelicaparser('lacemodelica')
   def test_basemodelica(self):
     """Test loading .bmo files via the LaceModelica plugin."""

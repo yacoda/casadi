@@ -487,6 +487,7 @@ Variable::Variable(casadi_int index, const std::string& name,
   this->der = -1;
   this->bind = -1;
   this->in_rhs = false;
+  this->fixed = false;
   this->value.resize(numel, nan);
   this->dependency = false;
 }
@@ -4040,6 +4041,9 @@ void DaeBuilderInternal::import_model_variables(const XmlNode& modvars) {
     // FMI 3.0 alias names
     std::vector<std::string> aliases;
 
+    // Modelica attribute fixed (lacemodelica annotation)
+    bool fixed = false;
+
     // Type specific properties
     Dict opts;
     Type type = Type::NUMEL;
@@ -4060,7 +4064,12 @@ void DaeBuilderInternal::import_model_variables(const XmlNode& modvars) {
         } else if (c.name == "Alias") {
           aliases.push_back(c.attribute<std::string>("name"));
         } else if (c.name == "Annotations") {
-          // Annotations currently ignored
+          // Modelica attributes without FMI counterpart (lacemodelica), others ignored
+          for (const XmlNode& an : c.children) {
+            if (an.attribute<std::string>("type", "") != "org.lacemodelica.modelica") continue;
+            if (!an.has_child("Attributes")) continue;
+            fixed = an["Attributes"].attribute<std::string>("fixed", "false") == "true";
+          }
         } else if (c.name == "Start") {
           // Start currently ignored
         } else {
@@ -4196,6 +4205,9 @@ void DaeBuilderInternal::import_model_variables(const XmlNode& modvars) {
 
     // Alias names
     var.aliases = aliases;
+
+    // Modelica attribute fixed
+    var.fixed = fixed;
 
     // Derivative attribute
     var.der_of = derivative;

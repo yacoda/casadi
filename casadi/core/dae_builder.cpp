@@ -592,6 +592,23 @@ void DaeBuilder::set_attribute_expr(const std::string& a, const std::string& nam
   }
 }
 
+bool DaeBuilder::fixed(const std::string& name) const {
+  try {
+    return (*this)->variable(name).fixed;
+  } catch (std::exception& e) {
+    THROW_ERROR("fixed", e.what());
+    return false;  // never reached
+  }
+}
+
+void DaeBuilder::set_fixed(const std::string& name, bool val) {
+  try {
+    (*this)->variable(name).fixed = val;
+  } catch (std::exception& e) {
+    THROW_ERROR("set_fixed", e.what());
+  }
+}
+
 std::vector<std::string> DaeBuilder::dependencies(const std::string& name) const {
   try {
     bool all_dependent;

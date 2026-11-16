@@ -141,6 +141,9 @@ struct CASADI_EXPORT Variable {
   // Does it appear in any right-hand-side?
   bool in_rhs;
 
+  // Modelica attribute fixed: is the start value an initial condition?
+  bool fixed;
+
   /// Numerical value (also for booleans, integers, enums)
   std::vector<double> value;
 

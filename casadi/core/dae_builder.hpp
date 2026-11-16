@@ -3482,6 +3482,18 @@ class CASADI_EXPORT DaeBuilder
   ///@}
 
   ///@{
+  /** \brief Get/set the Modelica attribute fixed
+
+      Whether the start value of a variable is an initial condition, as the Modelica
+      declaration `Real x(start = 1, fixed = true)`. Imported from the
+      `org.lacemodelica.modelica` annotation of a `.bmo` model; false when not given.
+
+      \sa start, initial */
+  bool fixed(const std::string& name) const;
+  void set_fixed(const std::string& name, bool val);
+  ///@}
+
+  ///@{
   /** \brief Get/set the dependencies of a variable
 
       The knowns (time, states, inputs, parameters and, with fmi-ls-dae, algebraic variables)
