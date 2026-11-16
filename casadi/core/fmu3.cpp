@@ -462,10 +462,7 @@ int Fmu3::get_aux_impl(void* instance, Value& aux_value) const {
   return 0;
 }
 
-void Fmu3::get_stats(FmuMemory* m, Dict* stats,
-    const std::vector<std::string>& name_in, const InputStruct* in) const {
-  Value& v = static_cast<Fmu3Memory*>(m)->aux_value;
-  get_aux_impl(m->instance, v);
+Dict Fmu3::aux_dict(const Value& v) const {
   // Collect auxiliary variables
   Dict aux;
   // Real
@@ -496,8 +493,19 @@ void Fmu3::get_stats(FmuMemory* m, Dict* stats,
   for (size_t k = 0; k < vn_aux_string_.size(); ++k) {
     aux[vn_aux_string_[k]] = v.v_string[k];
   }
+  return aux;
+}
+
+Dict Fmu3::initial_aux() const {
+  return aux_dict(aux_value_);
+}
+
+void Fmu3::get_stats(FmuMemory* m, Dict* stats,
+    const std::vector<std::string>& name_in, const InputStruct* in) const {
+  Value& v = static_cast<Fmu3Memory*>(m)->aux_value;
+  get_aux_impl(m->instance, v);
   // Copy to stats
-  (*stats)["aux"] = aux;
+  (*stats)["aux"] = aux_dict(v);
   // Loop over input variables
   for (size_t k = 0; k < name_in.size(); ++k) {
     // Only consider regular inputs
